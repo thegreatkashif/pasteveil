@@ -1,0 +1,31 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+
+const html = readFileSync(new URL('index.html',import.meta.url),'utf8')
+const mask = runInNewContext(html.split('<script id="engine">')[1].split('</script>')[0] + '\nmask')
+for (const [name,input,expected,terms] of [
+  ['preserves whitespace','\nplain  text\n','\nplain  text\n'],
+  ['email aliases','a+b@example.org.','[EMAIL_1].'],
+  ['reuses labels','a@b.co z@b.co a@b.co','[EMAIL_1] [EMAIL_2] [EMAIL_1]'],
+  ['avoids existing placeholders','[IP_1] 192.0.2.4:80','[IP_1] [IP_2]:80'],
+  ['international phone','+91 99999 00000','[PHONE_1]'],
+  ['bearer','Bearer example.token','Bearer [SECRET_1]'],
+  ['quoted JSON','{"password":"two words"}','{"password":[SECRET_1]}'],
+  ['configuration','APP_API_KEY=demo','APP_API_KEY=[SECRET_1]'],
+  ['query string','?access_token=demo&x=1','?access_token=[SECRET_1]&x=1'],
+  ['token prefix','ghp_abcdefghijkl','[SECRET_1]'],
+  ['literal terms','C++ [A] foo','[TERM_1] [TERM_2] foo','c++, [a]'],
+  ['overlapping matches','Mira@example.org','[EMAIL_1]','Mira'],
+  ['merged terms','abcdef','[TERM_1]','abcd,cdef'],
+  ['preserves markup as text','<b>hi</b>','<b>hi</b>'],
+]) test(name,()=>assert.equal(mask(input,terms).parts.join(''),expected))
+test('fails closed on oversized input',()=>assert.throws(()=>mask('a'.repeat(100001))))
+test('counts repeated values',()=>{
+  const {count,unique} = mask('a@b.co a@b.co')
+  assert.equal(count,2)
+  assert.equal(unique,1)
+})
+test('overlapping copies of one term',()=>assert.equal(mask('ababa','aba').parts.join(''),'[TERM_1]'))
+test('password punctuation',()=>assert.equal(mask('password=a&b;c').parts.join(''),'password=[SECRET_1]'))
