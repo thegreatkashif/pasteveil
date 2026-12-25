@@ -71,6 +71,7 @@ function mask(text, extra = '') {
     }
   }
   scan('SECRET', /\bbearer[ \t]+([^\s"',;]+)/gi)
+  scan('SECRET', /\b(?:proxy-)?authorization["']?[ \t]*:[ \t]*["']?basic[ \t]+([^\s"',;]+)/gi)
   scan('SECRET', /\b(?:[\w-]{1,64}[_-])?(?:password|passwd|secret)[ \t]*=[ \t]*([^\s"']+)/gi)
   scan('SECRET', /\b(?:[\w-]{1,64}[_-])?(?:api[_-]?key|password|passwd|token|secret)["']?\s*[:=]\s*("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[^\s&,;]+)/gi)
   scan('SECRET', /\b(?:gh[pousr]_|github_pat_|sk-|sk_live_)[\w-]{12,}/g)
