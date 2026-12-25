@@ -8,6 +8,12 @@ const mask = runInNewContext(html.split('<script id="engine">')[1].split('</scri
 for (const [name,input,expected,terms] of [
   ['preserves whitespace','\nplain  text\n','\nplain  text\n'],
   ['email aliases','a+b@example.org.','[EMAIL_1].'],
+  ['accented email local part','müller@example.org','[EMAIL_1]'],
+  ['internationalized email domain','δοκιμή@παράδειγμα.δοκιμή.','[EMAIL_1].'],
+  ['Punycode TLD','demo@example.xn--jxalpdlp','[EMAIL_1]'],
+  ['uppercase ASCII email','A@EXAMPLE.ORG','[EMAIL_1]'],
+  ['email decomposed accent','jose\u0301@example.org','[EMAIL_1]'],
+  ['internationalized email repeated','用户@example.org 用户@example.org','[EMAIL_1] [EMAIL_1]'],
   ['reuses labels','a@b.co z@b.co a@b.co','[EMAIL_1] [EMAIL_2] [EMAIL_1]'],
   ['avoids existing placeholders','[IP_1] 192.0.2.4:80','[IP_1] [IP_2]:80'],
   ['international phone','+91 99999 00000','[PHONE_1]'],
