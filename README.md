@@ -35,7 +35,7 @@ Send an update to [EMAIL_1].
 
 The page processes text in memory. It has no analytics, external dependencies, storage calls or upload endpoint. GitHub Pages receives ordinary page requests when you use the hosted version. For offline use, inspect the file and open it disconnected. Browser extensions and clipboard managers can still access data.
 
-**Always review the result.** This is a pattern matcher. It looks for common email formats (including internationalized names and domains), phone-like numbers, IPv4-like strings, bearer tokens, Basic authorization credentials, some token prefixes and credential assignments. It can miss unusual formats, names, addresses, multiline secrets and encoded data. It can mistake long IDs for phone numbers. Labels preserve relationships and surrounding context can still identify people. Output is plain text and may no longer be valid JSON.
+**Always review the result.** This is a pattern matcher. It looks for common email formats (including internationalized names and domains), phone-like numbers, IPv4-like strings, bearer tokens, Basic authorization credentials, some token prefixes and credential assignments. It can miss unusual formats, names, addresses, multiline secrets and encoded data. It can mistake long IDs for phone numbers. Standalone unquoted API key and token assignments also mask punctuation within their values; inline query parameters retain their separators. Labels preserve relationships and surrounding context can still identify people. Output is plain text and may no longer be valid JSON.
 
 Limits per pass are 100,000 UTF-16 code units of input, 1,000 for custom terms and 20,000 matches before merging overlaps.
 
