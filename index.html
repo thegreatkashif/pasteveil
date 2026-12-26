@@ -74,6 +74,9 @@ function mask(text, extra = '') {
   scan('SECRET', /\b(?:proxy-)?authorization["']?[ \t]*:[ \t]*["']?basic[ \t]+([^\s"',;]+)/gi)
   scan('SECRET', /\b(?:[\w-]{1,64}[_-])?(?:password|passwd|secret)[ \t]*=[ \t]*([^\s"']+)/gi)
   scan('SECRET', /\b(?:[\w-]{1,64}[_-])?(?:api[_-]?key|password|passwd|token|secret)["']?\s*[:=]\s*("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[^\s&,;]+)/gi)
+  // In standalone dotenv-style assignments, punctuation is part of the value,
+  // unlike inline query parameters. Extend the shorter match conservatively.
+  scan('SECRET', /^[ \t]*(?:export[ \t]+)?(?:[\w-]{1,64}[_-])?(?:api[_-]?key|token)[ \t]*=[ \t]*((?=[^\s"']*[&,;])[^\s"']+)/gim)
   scan('SECRET', /\b(?:gh[pousr]_|github_pat_|sk-|sk_live_)[\w-]{12,}/g)
   scan('EMAIL', /[\p{L}\p{M}\p{N}_.%+'-]{1,128}@[\p{L}\p{M}\p{N}_.-]{1,253}\.(?:xn--[a-z0-9-]{1,59}|[\p{L}\p{M}]{2,63})(?![\p{L}\p{M}\p{N}_-])/giu)
   scan('IP', /\b(?:\d{1,3}\.){3}\d{1,3}\b/g)
