@@ -44,3 +44,20 @@ test('counts repeated values',()=>{
 })
 test('overlapping copies of one term',()=>assert.equal(mask('ababa','aba').parts.join(''),'[TERM_1]'))
 test('password punctuation',()=>assert.equal(mask('password=a&b;c').parts.join(''),'password=[SECRET_1]'))
+
+for (const [name,input,expected] of [
+  ['request cookie header','Cookie: session=demo-session; profile=fictional','Cookie: [SECRET_1]'],
+  ['response cookies','Set-Cookie: sid=demo-value; HttpOnly; Secure\r\nX-Demo: ok','Set-Cookie: [SECRET_1]\r\nX-Demo: ok'],
+  ['case and indent','  cOoKiE:\tflag=fictional; value=two\nnext line','  cOoKiE:\t[SECRET_1]\nnext line'],
+  ['repeated cookie value','Cookie: sid=demo\nCookie: sid=demo','Cookie: [SECRET_1]\nCookie: [SECRET_1]'],
+  ['empty cookie header','Cookie: \nX-Demo: fictional','Cookie: \nX-Demo: fictional'],
+  ['prose mentioning cookies','An example Cookie: fictional prose','An example Cookie: fictional prose'],
+]) test(name,()=>assert.equal(mask(input).parts.join(''),expected))
+test('cookie value unions overlapping email and credential matches',()=>assert.equal(
+  mask('Cookie: user=test@example.org; password=demo; session=fictional').parts.join(''),
+  'Cookie: [SECRET_1]'
+))
+test('whitespace-only header is preserved',()=>assert.equal(
+  mask('Set-Cookie:\t \r\nX-Demo: fictional').parts.join(''),
+  'Set-Cookie:\t \r\nX-Demo: fictional'
+))
