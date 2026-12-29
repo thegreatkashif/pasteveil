@@ -70,6 +70,8 @@ function mask(text, extra = '') {
       spans.push({start:end-value.length, end, type})
     }
   }
+  // Cookie header values can contain multiple session credentials. Mask the whole line value.
+  scan('SECRET', /^[ \t]*(?:set-)?cookie[ \t]*:[ \t]*([^ \t\r\n\u2028\u2029][^\r\n\u2028\u2029]*)/gim)
   scan('SECRET', /\bbearer[ \t]+([^\s"',;]+)/gi)
   scan('SECRET', /\b(?:proxy-)?authorization["']?[ \t]*:[ \t]*["']?basic[ \t]+([^\s"',;]+)/gi)
   scan('SECRET', /\b(?:[\w-]{1,64}[_-])?(?:password|passwd|secret)[ \t]*=[ \t]*([^\s"']+)/gi)
