@@ -61,3 +61,12 @@ test('whitespace-only header is preserved',()=>assert.equal(
   mask('Set-Cookie:\t \r\nX-Demo: fictional').parts.join(''),
   'Set-Cookie:\t \r\nX-Demo: fictional'
 ))
+
+for (const [name,input,expected] of [
+  ['JSON request cookie', '{"Cookie":"session=fictional; theme=demo"}', '{"Cookie":"[SECRET_1]"}'],
+  ['JSON response cookie', '{"set-cookie": "sid=example; HttpOnly; Secure"}', '{"set-cookie": "[SECRET_1]"}'],
+  ['escaped quote in cookie', String.raw`{"COOKIE":"session=example\"tail; flag=demo"}`, '{"COOKIE":"[SECRET_1]"}'],
+  ['JSON repeated cookie', '{"Cookie":"sid=fictional","Set-Cookie":"sid=fictional"}', '{"Cookie":"[SECRET_1]","Set-Cookie":"[SECRET_1]"}'],
+  ['JSON empty cookie', '{"Cookie":""}', '{"Cookie":""}'],
+  ['JSON whitespace between fields', '{"Cookie"\n :\n "sid=fictional"}', '{"Cookie"\n :\n "[SECRET_1]"}'],
+]) test(name,()=>assert.equal(mask(input).parts.join(''),expected))
