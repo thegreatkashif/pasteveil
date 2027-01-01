@@ -62,14 +62,17 @@ function mask(text, extra = '') {
     throw Error('Limit exceeded. Use up to 100,000 characters and 1,000 for custom terms.')
   }
   const spans = []
-  function scan(type, pattern) {
+  function scan(type, pattern, group = 1) {
     for (const match of text.matchAll(pattern)) {
-      const value = match[1] ?? match[0]
+      const value = match[group] ?? match[0]
       const end = match.index + (match[0].length || value.length)
       if (spans.length >= 20000) throw Error('Too many matches. Try a shorter section.')
       spans.push({start:end-value.length, end, type})
     }
   }
+  // PEM and OpenSSH private key blocks can span multiple lines. If the
+  // matching footer is missing, mask through the end rather than leak a tail.
+  scan('SECRET', /-----BEGIN ((?:[A-Z0-9]+ )*PRIVATE KEY)-----[\s\S]*?(?:-----END \1-----|$)/g, 0)
   // Cookie header values can contain multiple session credentials. Mask the whole line value.
   scan('SECRET', /^[ \t]*(?:set-)?cookie[ \t]*:[ \t]*([^ \t\r\n\u2028\u2029][^\r\n\u2028\u2029]*)/gim)
   // JSON log objects can also contain serialized cookie headers.

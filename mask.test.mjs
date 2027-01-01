@@ -70,3 +70,14 @@ for (const [name,input,expected] of [
   ['JSON empty cookie', '{"Cookie":""}', '{"Cookie":""}'],
   ['JSON whitespace between fields', '{"Cookie"\n :\n "sid=fictional"}', '{"Cookie"\n :\n "[SECRET_1]"}'],
 ]) test(name,()=>assert.equal(mask(input).parts.join(''),expected))
+
+for (const [name,input,expected] of [
+  ['PKCS8 private key', 'before\n-----BEGIN PRIVATE KEY-----\nfictional-data\n-----END PRIVATE KEY-----\nafter', 'before\n[SECRET_1]\nafter'],
+  ['RSA private key with CRLF', '-----BEGIN RSA PRIVATE KEY-----\r\nfictional-data\r\n-----END RSA PRIVATE KEY-----\r\nnext', '[SECRET_1]\r\nnext'],
+  ['encrypted private key', '-----BEGIN ENCRYPTED PRIVATE KEY-----\nfictional-data\n-----END ENCRYPTED PRIVATE KEY-----', '[SECRET_1]'],
+  ['OpenSSH private key', '-----BEGIN OPENSSH PRIVATE KEY-----\nfictional-data\n-----END OPENSSH PRIVATE KEY-----', '[SECRET_1]'],
+  ['two separate private key blocks', '-----BEGIN EC PRIVATE KEY-----\nfirst\n-----END EC PRIVATE KEY-----\nkeep me\n-----BEGIN PRIVATE KEY-----\nsecond\n-----END PRIVATE KEY-----', '[SECRET_1]\nkeep me\n[SECRET_2]'],
+  ['truncated key fails closed', 'before\n-----BEGIN PRIVATE KEY-----\nfictional-data\nremaining text', 'before\n[SECRET_1]'],
+  ['mismatched footer is not a valid end marker', '-----BEGIN RSA PRIVATE KEY-----\nfictional-data\n-----END EC PRIVATE KEY-----\nmore secret material\n-----END RSA PRIVATE KEY-----\nkeep me', '[SECRET_1]\nkeep me'],
+  ['certificate is not a private key', '-----BEGIN CERTIFICATE-----\ncertificate-fixture\n-----END CERTIFICATE-----', '-----BEGIN CERTIFICATE-----\ncertificate-fixture\n-----END CERTIFICATE-----'],
+]) test(name,()=>assert.equal(mask(input).parts.join(''),expected))
