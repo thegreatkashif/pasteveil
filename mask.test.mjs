@@ -81,3 +81,38 @@ for (const [name,input,expected] of [
   ['mismatched footer is not a valid end marker', '-----BEGIN RSA PRIVATE KEY-----\nfictional-data\n-----END EC PRIVATE KEY-----\nmore secret material\n-----END RSA PRIVATE KEY-----\nkeep me', '[SECRET_1]\nkeep me'],
   ['certificate is not a private key', '-----BEGIN CERTIFICATE-----\ncertificate-fixture\n-----END CERTIFICATE-----', '-----BEGIN CERTIFICATE-----\ncertificate-fixture\n-----END CERTIFICATE-----'],
 ]) test(name,()=>assert.equal(mask(input).parts.join(''),expected))
+
+for (const [name,input,expected] of [
+  ['truncated JSON password', '{"password":"two words', '{"password":[SECRET_1]'],
+  ['truncated quoted dotenv token', 'API_TOKEN="fictional, token tail\nNEXT=demo', 'API_TOKEN=[SECRET_1]'],
+  ['truncated single quoted secret', "APP_SECRET='fictional tail", 'APP_SECRET=[SECRET_1]'],
+  ['truncated password with dangling escape', 'password="fictional tail' + '\\', 'password=[SECRET_1]'],
+  ['closed quote leaves following text', 'token="two words" ordinary text', 'token=[SECRET_1] ordinary text'],
+  ['escaped quotes in complete secret', String.raw`{"password":"demo\"tail"}`, '{"password":[SECRET_1]}'],
+  ['truncated cookie JSON value', '{"Cookie":"sid=fictional; theme=demo', '{"Cookie":"[SECRET_1]'],
+  ['truncated cookie with dangling escape', '{"Cookie":"sid=fictional' + '\\', '{"Cookie":"[SECRET_1]'],
+]) test(name,()=>assert.equal(mask(input).parts.join(''),expected))
+test('multiline complete quoted token preserves following text',()=>assert.equal(
+  mask('TOKEN="first\nsecond"\nNEXT=example').parts.join(''),
+  'TOKEN=[SECRET_1]\nNEXT=example'
+))
+test('truncated cookie across lines masks the full tail',()=>assert.equal(
+  mask('{"Cookie":"demo\nsecond line').parts.join(''),
+  '{"Cookie":"[SECRET_1]'
+))
+test('near limit truncated quoted token masks bounded input',()=>assert.equal(
+  mask('token="'+'x'.repeat(99990)).parts.join(''),
+  'token=[SECRET_1]'
+))
+test('empty truncated cookie remains unchanged',()=>assert.equal(
+  mask('{"Cookie":"').parts.join(''),
+  '{"Cookie":"'
+))
+test('closed multiline JSON cookie preserves following fields',()=>assert.equal(
+  mask('{"Cookie":"first\r\nsecond","note":"keep"}').parts.join(''),
+  '{"Cookie":"[SECRET_1]","note":"keep"}'
+))
+test('escaped final quote cannot terminate truncated token',()=>assert.equal(
+  mask(String.raw`token="fictional tail\"`).parts.join(''),
+  'token=[SECRET_1]'
+))
