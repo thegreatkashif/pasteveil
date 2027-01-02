@@ -62,12 +62,15 @@ function mask(text, extra = '') {
     throw Error('Limit exceeded. Use up to 100,000 characters and 1,000 for custom terms.')
   }
   const spans = []
+  function addSpan(type, start, end) {
+    if (spans.length >= 20000) throw Error('Too many matches. Try a shorter section.')
+    spans.push({start, end, type})
+  }
   function scan(type, pattern, group = 1) {
     for (const match of text.matchAll(pattern)) {
       const value = match[group] ?? match[0]
       const end = match.index + (match[0].length || value.length)
-      if (spans.length >= 20000) throw Error('Too many matches. Try a shorter section.')
-      spans.push({start:end-value.length, end, type})
+      addSpan(type, end-value.length, end)
     }
   }
   // PEM and OpenSSH private key blocks can span multiple lines. If the
@@ -78,6 +81,27 @@ function mask(text, extra = '') {
   // JSON cookie values may be truncated. Mask through the end of input
   // when the closing quote is missing, including a final dangling escape.
   scan('SECRET', /"(?:set-)?cookie"\s*:\s*"((?:\\[\s\S]|[^"\\]|\\$)+)(?="|$)/gi)
+  // JSON HTTP header logs can represent cookie values as arrays, especially
+  // multiple Set-Cookie headers. Follow brackets outside quoted strings, so
+  // an escaped quote or a literal ] cannot expose the rest of an array.
+  // A truncated array is masked through EOF, just like a truncated string.
+  let arrayEnd = 0
+  for (const match of text.matchAll(/"(?:set-)?cookie"\s*:\s*\[/gi)) {
+    const start = match.index + match[0].length - 1
+    if (start < arrayEnd) continue
+    let end = start + 1, depth = 1, quoted = false
+    while (end < text.length && depth > 0) {
+      const c = text[end++]
+      if (quoted) {
+        if (c === '\\' && end < text.length) end++
+        else if (c === '"') quoted = false
+      } else if (c === '"') quoted = true
+      else if (c === '[') depth++
+      else if (c === ']') depth--
+    }
+    arrayEnd = end
+    if (depth || text.slice(start + 1, end - 1).trim()) addSpan('SECRET', start, end)
+  }
   scan('SECRET', /\bbearer[ \t]+([^\s"',;]+)/gi)
   scan('SECRET', /\b(?:proxy-)?authorization["']?[ \t]*:[ \t]*["']?basic[ \t]+([^\s"',;]+)/gi)
   scan('SECRET', /\b(?:[\w-]{1,64}[_-])?(?:password|passwd|secret)[ \t]*=[ \t]*([^\s"']+)/gi)
