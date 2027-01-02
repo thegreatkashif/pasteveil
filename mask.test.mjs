@@ -72,6 +72,20 @@ for (const [name,input,expected] of [
 ]) test(name,()=>assert.equal(mask(input).parts.join(''),expected))
 
 for (const [name,input,expected] of [
+  ['JSON Set-Cookie array', '{"headers":{"set-cookie":["sid=fictional; HttpOnly","refresh=demo; Secure"],"content-type":"text/plain"}}', '{"headers":{"set-cookie":[SECRET_1],"content-type":"text/plain"}}'],
+  ['JSON Cookie array across lines', '{"COOKIE"\n:\n["sid=fictional","theme=example"],"note":"keep"}', '{"COOKIE"\n:\n[SECRET_1],"note":"keep"}'],
+  ['JSON cookie array containing escaped quote and bracket', String.raw`{"set-cookie":["sid=demo\"tail]","profile=fictional"],"note":"keep"}`, '{"set-cookie":[SECRET_1],"note":"keep"}'],
+  ['JSON cookie nested array', '{"set-cookie":[["sid=fictional"],"other=example"],"note":"keep"}', '{"set-cookie":[SECRET_1],"note":"keep"}'],
+  ['repeated JSON cookie array', '{"Cookie":["sid=fictional"],"Set-Cookie":["sid=fictional"]}', '{"Cookie":[SECRET_1],"Set-Cookie":[SECRET_1]}'],
+  ['JSON cookie empty array', '{"Cookie":[ \n ],"note":"keep"}', '{"Cookie":[ \n ],"note":"keep"}'],
+  ['unrelated JSON array preserved', '{"notes":["sid=fictional","other=example"]}', '{"notes":["sid=fictional","other=example"]}'],
+  ['JSON cookie array overlaps email and credential rules', '{"Cookie":["user=demo@example.org","password=fictional;flag=demo"]}', '{"Cookie":[SECRET_1]}'],
+  ['truncated JSON cookie array', '{"Cookie":["sid=fictional","tail=example"', '{"Cookie":[SECRET_1]'],
+  ['truncated JSON cookie element containing bracket', '{"set-cookie":["sid=fictional] and remaining text', '{"set-cookie":[SECRET_1]'],
+  ['truncated JSON cookie array dangling escape', '{"Cookie":["sid=fictional' + '\\', '{"Cookie":[SECRET_1]'],
+]) test(name,()=>assert.equal(mask(input).parts.join(''),expected))
+
+for (const [name,input,expected] of [
   ['PKCS8 private key', 'before\n-----BEGIN PRIVATE KEY-----\nfictional-data\n-----END PRIVATE KEY-----\nafter', 'before\n[SECRET_1]\nafter'],
   ['RSA private key with CRLF', '-----BEGIN RSA PRIVATE KEY-----\r\nfictional-data\r\n-----END RSA PRIVATE KEY-----\r\nnext', '[SECRET_1]\r\nnext'],
   ['encrypted private key', '-----BEGIN ENCRYPTED PRIVATE KEY-----\nfictional-data\n-----END ENCRYPTED PRIVATE KEY-----', '[SECRET_1]'],
